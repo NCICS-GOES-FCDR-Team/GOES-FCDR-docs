@@ -1,0 +1,162 @@
+# satpy reader configuration for the GOES Radiances FCDR (Fundamental Climate Data Record).
+#
+# The files of the record are written as GOES-R ABI L1b radiance files (the same variables, attributes and
+# conventions), so satpy's own ABI L1b file handler reads them unchanged; this file only tells satpy what the
+# files are called and which channels they hold.  satpy's stock "abi_l1b" reader cannot be used directly: it
+# takes the band from the file name, where C01-C16 mean the ABI bands.
+#
+# Use:
+#   export SATPY_CONFIG_PATH=/path/to/GOES-FCDR-docs/satpy          (the directory that contains readers/)
+#   from satpy import Scene
+#   scn = Scene(reader="goes_fcdr", filenames=glob("GOES_RADIANCES_CDR_*_d201507011745_*.nc"))
+#   scn.load(["C01", "C04"])                               # reflectance (%) and brightness temperature (K)
+#   scn.load(["C04"], calibration="radiance")
+#
+# Channels are the instrument's own numbers.  For the GOES-8 to GOES-15 imager:
+#   C01 0.65 um visible          C02 3.9 um             C03 6.5-6.7 um water vapour
+#   C04 10.7 um window           C05 12.0 um (GOES-8...11)   C06 13.3 um (GOES-12...15)
+# All channels are on the 4 km GOES-R fixed grid (2712 x 2712).  C01 is the 4 x 4 mean of the 1 km samples.
+#
+# Known limits of a configuration-only reader:
+#   * platform_name is empty: satpy's ABI handler only knows GOES-16 ... 19.  The file's platform_ID
+#     global attribute (G08 ... G15) and the platform_number variable are correct.
+#   * the "sensor" attribute reads "abi" (set by the handler), so satpy's ABI composite recipes are offered;
+#     they refer to ABI's band numbers and do not apply.  Build composites from the channels above.
+#
+# GOES FCDR project, NOAA NCEI / NCICS.
+
+reader:
+  name: goes_fcdr
+  short_name: GOES FCDR
+  long_name: GOES Radiances FCDR (Fundamental Climate Data Record) in GOES-R ABI L1b form
+  description: >
+    Reader for the files of the GOES FCDR: imager radiances on the GOES-R fixed grid,
+    written with the variables and conventions of GOES-R ABI L1b.
+  status: Nominal
+  supports_fsspec: true
+  sensors: [abi]
+  reader: !!python/name:satpy.readers.core.yaml_reader.FileYAMLReader
+  group_keys: ['start_time', 'platform_shortname']
+
+file_types:
+    c01:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C01_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+    c02:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C02_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+    c03:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C03_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+    c04:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C04_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+    c05:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C05_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+    c06:
+        file_reader: !!python/name:satpy.readers.abi_l1b.NC_ABI_L1B
+        resolution: 4000
+        file_patterns: ['GOES_RADIANCES_CDR_{version}_{position}_{platform_shortname:3s}_C06_R4km_d{start_time:%Y%m%d%H%M}_c{creation_time:%Y%m%d%H%M%S}.nc']
+
+datasets:
+  C01:
+    name: C01
+    wavelength: [0.55, 0.65, 0.75]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavelength
+        units: W m-2 um-1 sr-1
+      reflectance:
+        standard_name: toa_bidirectional_reflectance
+        units: "%"
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c01
+
+  C02:
+    name: C02
+    wavelength: [3.80, 3.90, 4.00]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavenumber
+        units: mW m-2 sr-1 (cm-1)-1
+      brightness_temperature:
+        standard_name: toa_brightness_temperature
+        units: K
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c02
+
+  C03:
+    name: C03
+    wavelength: [5.80, 6.60, 7.30]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavenumber
+        units: mW m-2 sr-1 (cm-1)-1
+      brightness_temperature:
+        standard_name: toa_brightness_temperature
+        units: K
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c03
+
+  C04:
+    name: C04
+    wavelength: [10.20, 10.70, 11.20]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavenumber
+        units: mW m-2 sr-1 (cm-1)-1
+      brightness_temperature:
+        standard_name: toa_brightness_temperature
+        units: K
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c04
+
+  C05:
+    name: C05
+    wavelength: [11.50, 12.00, 12.50]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavenumber
+        units: mW m-2 sr-1 (cm-1)-1
+      brightness_temperature:
+        standard_name: toa_brightness_temperature
+        units: K
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c05
+
+  C06:
+    name: C06
+    wavelength: [12.90, 13.30, 13.70]
+    resolution: 4000
+    calibration:
+      radiance:
+        standard_name: toa_outgoing_radiance_per_unit_wavenumber
+        units: mW m-2 sr-1 (cm-1)-1
+      brightness_temperature:
+        standard_name: toa_brightness_temperature
+        units: K
+      counts:
+        standard_name: counts
+        units: "1"
+    file_type: c06
